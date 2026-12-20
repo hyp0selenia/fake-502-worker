@@ -1,8 +1,8 @@
 # Fake 502 Worker
 
-Cloudflare Workers 错误页演示。访问 `/` 会随机显示错误页，并返回对应的 HTTP 状态码。其他路径返回 404。
+Cloudflare Workers 错误页演示。访问 `/` 会随机显示错误页，并返回对应的 HTTP 状态码。浏览器的 `/favicon.ico` 请求返回 204，其他路径返回 404。
 
-Cloudflare 的 1xxx 错误编号显示在页面上，响应使用其对应的 HTTP 状态码。参见 [Cloudflare 1xxx 状态码对照表](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/#http-status-codes)。
+页面标题和主错误代码始终显示响应的实际 HTTP 状态码。对于 Cloudflare 的 1xxx 错误，页面还会显示对应的 Cloudflare 错误编号。参见 [Cloudflare 1xxx 状态码对照表](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/#http-status-codes)。
 
 原始脚本保存在 `src/worker-noerr.js`，所有请求都返回 HTTP 200。
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-启动后访问 [随机错误页](http://localhost:8787/)。运行 `npm run deploy -- --dry-run` 可检查打包结果。
+启动后访问 [随机错误页](http://localhost:8787/)。运行 `node --test` 可验证错误状态码和资源路由，运行 `npm run deploy -- --dry-run` 可检查打包结果。
 
 ## GitHub 自动部署
 

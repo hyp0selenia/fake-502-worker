@@ -1,6 +1,6 @@
 /**
  * 根路径随机返回错误页及其对应的 HTTP 状态码。
- * 其他路径返回 404 错误页。
+ * favicon 请求返回 204，其他路径返回 404 错误页。
  */
 
 const CSS = `
@@ -278,8 +278,11 @@ function statusBlock(id, item, domain, errorSource) {
     </div>`;
 }
 
-function renderPage(cfg, domain, rayId, clientIp) {
+function renderPage(cfg, status, domain, rayId, clientIp) {
   const host = { ...cfg.host, location: cfg.host.location ?? domain };
+  const cloudflareCode = Number(cfg.code) === status
+    ? ""
+    : `<div class="text-15 text-gray-600">Cloudflare error code ${cfg.code}</div>`;
 
   return `<!DOCTYPE html>
 <!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
@@ -287,11 +290,12 @@ function renderPage(cfg, domain, rayId, clientIp) {
 <!--[if IE 8]>    <html class="no-js ie8 oldie" lang="en-US"> <![endif]-->
 <!--[if gt IE 8]><!--> <html class="no-js" lang="en-US"> <!--<![endif]-->
 <head>
-<title>${cfg.code}: ${cfg.title}</title>
+<title>${status}: ${cfg.title}</title>
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=Edge">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221%22%20height%3D%221%22%2F%3E">
 <style>${CSS}</style>
 </head>
 <body>
@@ -300,8 +304,9 @@ function renderPage(cfg, domain, rayId, clientIp) {
     <header class="mx-auto pt-10 lg:pt-6 lg:px-8 w-240 lg:w-full mb-8">
       <h1 class="inline-block sm:block sm:mb-2 font-light text-60 lg:text-4xl text-black-dark leading-tight mr-2">
         <span class="inline-block">${cfg.title}</span>
-        <span class="code-label">Error code ${cfg.code}</span>
+        <span class="code-label">Error code ${status}</span>
       </h1>
+      ${cloudflareCode}
       <div>Visit <a href="/">cloudflare.com</a> for more information.</div>
       <div class="mt-3">${utcNow()}</div>
     </header>
@@ -349,17 +354,22 @@ function renderPage(cfg, domain, rayId, clientIp) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/favicon.ico") {
+      return new Response(null, { status: 204 });
+    }
+
     const cfg = url.pathname === "/"
       ? RANDOM_ERRORS[Math.floor(Math.random() * RANDOM_ERRORS.length)]
       : NOT_FOUND;
     const status = CLOUDFLARE_HTTP_STATUSES[cfg.code] ?? Number(cfg.code);
-    const html = renderPage(cfg, url.hostname, getRayId(request), getClientIp(request));
+    const html = renderPage(cfg, status, url.hostname, getRayId(request), getClientIp(request));
 
     return new Response(html, {
       status,
       headers: {
         "Content-Type": "text/html; charset=UTF-8",
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0, no-transform",
         "X-Content-Type-Options": "nosniff",
       },
     });
